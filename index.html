@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Cranial Trait Explorer</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --panel: #ffffff;
+    --ink: #1f2933;
+    --muted: #64748b;
+    --line: #d7dce2;
+    --accent: #4f7892;
+    --accent-dark: #31566b;
+    --soft: #e8f0f5;
+    --yes: #2f6f5e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+  }
+  header {
+    padding: 28px 32px 20px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(135deg, #ffffff 0%, #edf3f7 100%);
+  }
+  h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    letter-spacing: 0.2px;
+  }
+  .subtitle {
+    max-width: 1050px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .pill {
+    background: var(--soft);
+    border: 1px solid #cbd8e2;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 13px;
+    color: var(--accent-dark);
+  }
+  main {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 18px;
+    padding: 20px;
+  }
+  aside, section.card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(30, 41, 59, 0.06);
+  }
+  aside {
+    padding: 16px;
+    height: fit-content;
+    position: sticky;
+    top: 14px;
+  }
+  section.card {
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  label {
+    display: block;
+    font-weight: bold;
+    margin-top: 12px;
+    margin-bottom: 5px;
+    font-size: 13px;
+  }
+  select, input {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-family: inherit;
+    font-size: 14px;
+    background: #fff;
+  }
+  .buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  button {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: white;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  button.secondary {
+    background: white;
+    color: var(--accent-dark);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    border-bottom: 1px solid var(--line);
+    padding: 8px 7px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    position: sticky;
+    top: 0;
+    background: #edf3f7;
+    z-index: 1;
+  }
+  tr:hover {
+    background: #f7fafc;
+    cursor: pointer;
+  }
+  .sig {
+    font-weight: bold;
+    color: var(--yes);
+  }
+  .not-sig {
+    color: var(--muted);
+  }
+  .detail-title {
+    font-size: 22px;
+    margin: 0 0 4px;
+  }
+  .detail-sub {
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .detail-table td:first-child {
+    font-weight: bold;
+    width: 34%;
+    color: #334155;
+  }
+  .small {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .barwrap {
+    margin-top: 12px;
+  }
+  .bar-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 8px 0 3px;
+  }
+  .stack {
+    display: flex;
+    height: 22px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #f1f5f9;
+  }
+  .seg {
+    height: 100%;
+    border-right: 1px solid rgba(255,255,255,.55);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 7px;
+    font-size: 12px;
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  footer {
+    padding: 18px 28px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  @media (max-width: 1000px) {
+    main { grid-template-columns: 1fr; }
+    aside { position: static; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Interactive Cranial Trait Explorer</h1>
+  <div class="subtitle">
+    Interactive overview of epigenetic and morphological cranial traits analysed in the modern Croatian MSCT sample.
+    Use filters to explore regional and sex-related comparisons, FDR-significant findings, laterality, effect sizes, p/q values, and trait-level distributions.
+  </div>
+  <div class="meta">
+    <span class="pill">390 MSCT scans</span>
+    <span class="pill">Split n=196</span>
+    <span class="pill">Zagreb n=194</span>
+    <span class="pill">195 males / 195 females</span>
+    <span class="pill">74 epigenetic variables</span>
+    <span class="pill">15 morphological variables</span>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <strong>Filters</strong>
+    <label for="typeFilter">Trait type</label>
+    <select id="typeFilter">
+      <option value="All">All</option>
+      <option value="Epigenetic">Epigenetic</option>
+      <option value="Morphological">Morphological</option>
+    </select>
+
+    <label for="comparisonFilter">Comparison</label>
+    <select id="comparisonFilter">
+      <option value="All">All</option>
+      <option value="Split vs Zagreb">Split vs Zagreb</option>
+      <option value="Male vs Female">Male vs Female</option>
+    </select>
+
+    <label for="fdrFilter">FDR status</label>
+    <select id="fdrFilter">
+      <option value="All">All</option>
+      <option value="Significant">FDR significant only</option>
+      <option value="Not significant">Not FDR significant only</option>
+    </select>
+
+    <label for="sideFilter">Side</label>
+    <select id="sideFilter">
+      <option value="All">All</option>
+      <option value="Left">Left</option>
+      <option value="Right">Right</option>
+      <option value="Bilateral/NA">Bilateral / not applicable</option>
+    </select>
+
+    <label for="searchBox">Search trait</label>
+    <input id="searchBox" type="text" placeholder="e.g., glabella, mastoid">
+
+    <div class="buttons">
+      <button onclick="resetFilters()" class="secondary">Reset</button>
+      <button onclick="downloadFilteredCSV()">Download CSV</button>
+    </div>
+
+    <p class="small">
+      This HTML file is standalone and can be opened locally in a web browser. Data correspond to Supplementary Tables S2–S5. Category values are shown as counts over valid observations; missing observations are excluded.
+    </p>
+  </aside>
+
+  <div>
+    <section class="card">
+      <strong>Filtered traits</strong>
+      <span id="count" class="small"></span>
+      <div style="max-height: 620px; overflow: auto; margin-top: 10px;">
+        <table id="traitTable">
+          <thead>
+            <tr>
+              <th>Trait</th>
+              <th>Type</th>
+              <th>Comparison</th>
+              <th>Side</th>
+              <th>Effect</th>
+              <th>q</th>
+              <th>FDR</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="detail-title" id="detailTitle">Select a trait</h2>
+      <div class="detail-sub" id="detailSub">Click any row to view complete trait-level details.</div>
+      <div class="grid">
+        <div>
+          <table class="detail-table" id="detailTable"></table>
+          <div id="distributionChart" class="barwrap"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Data source: Supplementary Tables S2–S5. FDR significance defined as q &lt; 0.05. OR = odds ratio; CI = confidence interval.
+</footer>
+
+<script>
+const DATA = [{"trait_raw": "Depression suprameatica (left)", "trait": "Depression suprameatica", "trait_key": "depression suprameatica (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.0002031992922462134, "source_sheet": "Supplementary Table S2", "p": 3.314106588257251e-06, "effect": "3.72 (2.09–6.62)", "group1": "54/196 (27.6%)", "group2": "18/194 (9.3%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Depression suprameatica (right)", "trait": "Depression suprameatica", "trait_key": "depression suprameatica (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.0002031992922462134, "source_sheet": "Supplementary Table S2", "p": 5.491872763411173e-06, "effect": "3.62 (2.03–6.46)", "group1": "53/196 (27.0%)", "group2": "18/194 (9.3%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Spina suprameatum (left)", "trait": "Spina suprameatum", "trait_key": "spina suprameatum (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.0226761186976923, "source_sheet": "Supplementary Table S2", "p": 0.001225736145821205, "effect": "2.41 (1.40–4.15)", "group1": "48/196 (24.5%)", "group2": "23/194 (11.9%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Spina suprameatum (right)", "trait": "Spina suprameatum", "trait_key": "spina suprameatum (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.0226761186976923, "source_sheet": "Supplementary Table S2", "p": 0.001225736145821205, "effect": "2.41 (1.40–4.15)", "group1": "48/196 (24.5%)", "group2": "23/194 (11.9%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Foramen spinosum (left)", "trait": "Foramen spinosum", "trait_key": "foramen spinosum (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.02778375599603742, "source_sheet": "Supplementary Table S2", "p": 0.001877280810543069, "effect": "1.93 (1.27–2.92)", "group1": "137/196 (69.9%)", "group2": "106/194 (54.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Foramen spinosum (right)", "trait": "Foramen spinosum", "trait_key": "foramen spinosum (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.04179908591690703, "source_sheet": "Supplementary Table S2", "p": 0.003389115074343813, "effect": "1.87 (1.23–2.85)", "group1": "140/196 (71.4%)", "group2": "111/194 (57.2%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Internal jugular canal bridging (left)", "trait": "Internal jugular canal bridging", "trait_key": "internal jugular canal bridging (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.09559146477142866, "source_sheet": "Supplementary Table S2", "p": 0.009042435856756764, "effect": "1.90 (1.17–3.10)", "group1": "55/196 (28.1%)", "group2": "33/194 (17.0%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Pterygospinous bridging (left)", "trait": "Pterygospinous bridging", "trait_key": "pterygospinous bridging (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.1738471866590077, "source_sheet": "Supplementary Table S2", "p": 0.01879429044962246, "effect": "4.15 (1.15–14.95)", "group1": "12/196 (6.1%)", "group2": "3/194 (1.5%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Zygomaticofacial foramen (left)", "trait": "Zygomaticofacial foramen", "trait_key": "zygomaticofacial foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.1839443633946706, "source_sheet": "Supplementary Table S2", "p": 0.0223716117642167, "effect": "1.72 (1.08–2.74)", "group1": "157/196 (80.1%)", "group2": "136/194 (70.1%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Condylar canal (left)", "trait": "Condylar canal", "trait_key": "condylar canal (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.2761270479143118, "source_sheet": "Supplementary Table S2", "p": 0.03942292482050683, "effect": "1.54 (1.02–2.32)", "group1": "131/196 (66.8%)", "group2": "110/194 (56.7%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Nasal foramina (right)", "trait": "Nasal foramina", "trait_key": "nasal foramina (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.2761270479143118, "source_sheet": "Supplementary Table S2", "p": 0.04104591252780311, "effect": "1.54 (1.02–2.35)", "group1": "79/196 (40.3%)", "group2": "59/194 (30.4%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Sagittal ossicles", "trait": "Sagittal ossicles", "trait_key": "sagittal ossicles", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.3083654799799424, "source_sheet": "Supplementary Table S2", "p": 0.05000521296972039, "effect": "0.41 (0.17–1.03)", "group1": "7/196 (3.6%)", "group2": "16/194 (8.2%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Squamomastoid suture (right)", "trait": "Squamomastoid suture", "trait_key": "squamomastoid suture (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.3366421289888776, "source_sheet": "Supplementary Table S2", "p": 0.05913983347101903, "effect": "0.44 (0.19–1.05)", "group1": "8/196 (4.1%)", "group2": "17/194 (8.8%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Foramen of Vesalius (right)", "trait": "Foramen of Vesalius", "trait_key": "foramen of vesalius (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.3554205646681138, "source_sheet": "Supplementary Table S2", "p": 0.06982508680326457, "effect": "2.41 (0.91–6.41)", "group1": "14/196 (7.1%)", "group2": "6/194 (3.1%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Squamomastoid suture (left)", "trait": "Squamomastoid suture", "trait_key": "squamomastoid suture (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.3554205646681138, "source_sheet": "Supplementary Table S2", "p": 0.07497228130969759, "effect": "0.44 (0.18–1.11)", "group1": "7/196 (3.6%)", "group2": "15/194 (7.7%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Zygomaticofacial foramen (right)", "trait": "Zygomaticofacial foramen", "trait_key": "zygomaticofacial foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.3554205646681138, "source_sheet": "Supplementary Table S2", "p": 0.08000603914232675, "effect": "1.53 (0.95–2.48)", "group1": "159/196 (81.1%)", "group2": "143/194 (73.7%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Internal jugular canal bridging (right)", "trait": "Internal jugular canal bridging", "trait_key": "internal jugular canal bridging (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.3554205646681138, "source_sheet": "Supplementary Table S2", "p": 0.08512758147557305, "effect": "1.55 (0.94–2.57)", "group1": "46/196 (23.5%)", "group2": "32/194 (16.5%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Foramen of Vesalius (left)", "trait": "Foramen of Vesalius", "trait_key": "foramen of vesalius (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.3554205646681138, "source_sheet": "Supplementary Table S2", "p": 0.08645365086521688, "effect": "2.47 (0.85–7.14)", "group1": "12/196 (6.1%)", "group2": "5/194 (2.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supratrochlear notch (right)", "trait": "Supratrochlear notch", "trait_key": "supratrochlear notch (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.3694744553875292, "source_sheet": "Supplementary Table S2", "p": 0.094865062869771, "effect": "1.43 (0.94–2.17)", "group1": "136/196 (69.4%)", "group2": "119/194 (61.3%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Nasal foramina (left)", "trait": "Nasal foramina", "trait_key": "nasal foramina (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.3898075566353219, "source_sheet": "Supplementary Table S2", "p": 0.1053533936852221, "effect": "1.44 (0.93–2.24)", "group1": "63/196 (32.1%)", "group2": "48/194 (24.7%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Coronal ossicles (left)", "trait": "Coronal ossicles", "trait_key": "coronal ossicles (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.4140441067206178, "source_sheet": "Supplementary Table S2", "p": 0.122127743721574, "effect": "0.14 (0.01–2.71)", "group1": "0/196 (0.0%)", "group2": "3/194 (1.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Pterygoalar bridging (left)", "trait": "Pterygoalar bridging", "trait_key": "pterygoalar bridging (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.4140441067206178, "source_sheet": "Supplementary Table S2", "p": 0.1230941938899134, "effect": "9.09 (0.49–170.06)", "group1": "4/196 (2.0%)", "group2": "0/194 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Supraorbital notch (right)", "trait": "Supraorbital notch", "trait_key": "supraorbital notch (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.515630610944993, "source_sheet": "Supplementary Table S2", "p": 0.1672315494956734, "effect": "0.69 (0.41–1.17)", "group1": "29/196 (14.8%)", "group2": "39/194 (20.1%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Lambdoid ossicles (right)", "trait": "Lambdoid ossicles", "trait_key": "lambdoid ossicles (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.515630610944993, "source_sheet": "Supplementary Table S2", "p": 0.1672315494956734, "effect": "0.69 (0.41–1.17)", "group1": "29/196 (14.8%)", "group2": "39/194 (20.1%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Pterygospinous bridging (right)", "trait": "Pterygospinous bridging", "trait_key": "pterygospinous bridging (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.5169915487468713, "source_sheet": "Supplementary Table S2", "p": 0.1746593070090781, "effect": "3.56 (0.73–17.34)", "group1": "7/196 (3.6%)", "group2": "2/194 (1.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Condylar canal (right)", "trait": "Condylar canal", "trait_key": "condylar canal (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.5920676581325985, "source_sheet": "Supplementary Table S2", "p": 0.2080237717763184, "effect": "1.31 (0.86–2.01)", "group1": "138/196 (70.4%)", "group2": "125/194 (64.4%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Occipital foramen", "trait": "Occipital foramen", "trait_key": "occipital foramen", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.7483614262188886, "source_sheet": "Supplementary Table S2", "p": 0.2730507906474323, "effect": "1.43 (0.75–2.71)", "group1": "25/196 (12.8%)", "group2": "18/194 (9.3%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Parietal foramina (left)", "trait": "Parietal foramina", "trait_key": "parietal foramina (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.8261044970458583, "source_sheet": "Supplementary Table S2", "p": 0.3125800799632977, "effect": "1.23 (0.82–1.84)", "group1": "119/196 (60.7%)", "group2": "108/194 (55.7%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supraorbital notch (left)", "trait": "Supraorbital notch", "trait_key": "supraorbital notch (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.3639436388856704, "effect": "0.77 (0.44–1.36)", "group1": "25/196 (12.8%)", "group2": "31/194 (16.0%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Parietal notch ossicle (left)", "trait": "Parietal notch ossicle", "trait_key": "parietal notch ossicle (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.3718073905794358, "effect": "4.02 (0.45–36.30)", "group1": "4/196 (2.0%)", "group2": "1/194 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Lambda ossicle (left)", "trait": "Lambda ossicle", "trait_key": "lambda ossicle (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.3794294212932902, "effect": "1.38 (0.67–2.84)", "group1": "19/196 (9.7%)", "group2": "14/194 (7.2%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "External jugular canal bridging (right)", "trait": "External jugular canal bridging", "trait_key": "external jugular canal bridging (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.4079655126028505, "effect": "1.61 (0.52–5.01)", "group1": "8/196 (4.1%)", "group2": "5/194 (2.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Foramen ovale (right)", "trait": "Foramen ovale", "trait_key": "foramen ovale (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.447688458688638, "effect": "2.04 (0.37–11.28)", "group1": "194/196 (99.0%)", "group2": "190/194 (97.9%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Coronal ossicles (right)", "trait": "Coronal ossicles", "trait_key": "coronal ossicles (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.4974358974358974, "effect": "0.33 (0.01–8.11)", "group1": "0/196 (0.0%)", "group2": "1/194 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Inca bone (right)", "trait": "Inca bone", "trait_key": "inca bone (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.4974358974358974, "effect": "0.33 (0.01–8.11)", "group1": "0/196 (0.0%)", "group2": "1/194 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Foramen of Huschke (left)", "trait": "Foramen of Huschke", "trait_key": "foramen of huschke (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.4974358974358974, "effect": "0.33 (0.01–8.11)", "group1": "0/196 (0.0%)", "group2": "1/194 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Postglenoid foramen (right)", "trait": "Postglenoid foramen", "trait_key": "postglenoid foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.4974358974358974, "effect": "0.33 (0.01–8.11)", "group1": "0/196 (0.0%)", "group2": "1/194 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Foramen of Huschke (right)", "trait": "Foramen of Huschke", "trait_key": "foramen of huschke (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.4987278360029003, "effect": "5.00 (0.24–104.83)", "group1": "2/196 (1.0%)", "group2": "0/194 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Inferior squamosal foramen (left)", "trait": "Inferior squamosal foramen", "trait_key": "inferior squamosal foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.4987278360029003, "effect": "5.00 (0.24–104.83)", "group1": "2/196 (1.0%)", "group2": "0/194 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Pterygoalar bridging (right)", "trait": "Pterygoalar bridging", "trait_key": "pterygoalar bridging (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.4987278360029003, "effect": "5.00 (0.24–104.83)", "group1": "2/196 (1.0%)", "group2": "0/194 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Sutura mendosa (right)", "trait": "Sutura mendosa", "trait_key": "sutura mendosa (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9053054174506253, "source_sheet": "Supplementary Table S2", "p": 0.5015881366956167, "effect": "0.59 (0.14–2.49)", "group1": "3/196 (1.5%)", "group2": "5/194 (2.6%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Median basilar canal", "trait": "Median basilar canal", "trait_key": "median basilar canal", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9268083227773452, "source_sheet": "Supplementary Table S2", "p": 0.5260263453601148, "effect": "1.19 (0.70–2.03)", "group1": "35/196 (17.9%)", "group2": "30/194 (15.5%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Pharyngeal tubercle", "trait": "Pharyngeal tubercle", "trait_key": "pharyngeal tubercle", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9447952258483548, "source_sheet": "Supplementary Table S2", "p": 0.5490026312362062, "effect": "1.13 (0.76–1.69)", "group1": "119/196 (60.7%)", "group2": "112/194 (57.7%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Inca bone (left)", "trait": "Inca bone", "trait_key": "inca bone (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.9582315399267565, "source_sheet": "Supplementary Table S2", "p": 0.5697592940105038, "effect": "1.40 (0.44–4.49)", "group1": "7/196 (3.6%)", "group2": "5/194 (2.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Metopic suture", "trait": "Metopic suture", "trait_key": "metopic suture", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.6631259547225707, "effect": "1.22 (0.49–3.02)", "group1": "11/196 (5.6%)", "group2": "9/194 (4.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supratrochlear foramen (left)", "trait": "Supratrochlear foramen", "trait_key": "supratrochlear foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.6631259547225707, "effect": "1.22 (0.49–3.02)", "group1": "11/196 (5.6%)", "group2": "9/194 (4.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Asterion ossicle (right)", "trait": "Asterion ossicle", "trait_key": "asterion ossicle (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.6649629981945244, "effect": "0.84 (0.38–1.86)", "group1": "12/196 (6.1%)", "group2": "14/194 (7.2%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supraorbital foramen (left)", "trait": "Supraorbital foramen", "trait_key": "supraorbital foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.6770422515959562, "effect": "1.10 (0.69–1.76)", "group1": "49/196 (25.0%)", "group2": "45/194 (23.2%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supraorbital foramen (right)", "trait": "Supraorbital foramen", "trait_key": "supraorbital foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.6770422515959562, "effect": "1.10 (0.69–1.76)", "group1": "49/196 (25.0%)", "group2": "45/194 (23.2%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Asterion ossicle (left)", "trait": "Asterion ossicle", "trait_key": "asterion ossicle (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.6823201580506901, "effect": "0.86 (0.41–1.81)", "group1": "14/196 (7.1%)", "group2": "16/194 (8.2%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Parietal foramina (right)", "trait": "Parietal foramina", "trait_key": "parietal foramina (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.6919539792851428, "effect": "1.08 (0.73–1.62)", "group1": "111/196 (56.6%)", "group2": "106/194 (54.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supratrochlear notch (left)", "trait": "Supratrochlear notch", "trait_key": "supratrochlear notch (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.7164879221697473, "effect": "0.92 (0.60–1.41)", "group1": "131/196 (66.8%)", "group2": "133/194 (68.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Median Inca bone", "trait": "Median Inca bone", "trait_key": "median inca bone", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.7237473421615287, "effect": "1.67 (0.39–7.07)", "group1": "5/196 (2.6%)", "group2": "3/194 (1.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Frontal groove (right)", "trait": "Frontal groove", "trait_key": "frontal groove (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.7437177525107515, "effect": "1.09 (0.66–1.78)", "group1": "41/196 (20.9%)", "group2": "38/194 (19.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Frontal groove (left)", "trait": "Frontal groove", "trait_key": "frontal groove (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.7555953937161592, "effect": "0.92 (0.55–1.55)", "group1": "34/196 (17.3%)", "group2": "36/194 (18.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "External jugular canal bridging (left)", "trait": "External jugular canal bridging", "trait_key": "external jugular canal bridging (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.7874486557666913, "effect": "0.87 (0.33–2.32)", "group1": "8/196 (4.1%)", "group2": "9/194 (4.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supratrochlear foramen (right)", "trait": "Supratrochlear foramen", "trait_key": "supratrochlear foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.7923279660961035, "effect": "1.16 (0.38–3.52)", "group1": "7/196 (3.6%)", "group2": "6/194 (3.1%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Pharyngeal foveola", "trait": "Pharyngeal foveola", "trait_key": "pharyngeal foveola", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.808918871313379, "effect": "1.05 (0.70–1.59)", "group1": "71/196 (36.2%)", "group2": "68/194 (35.1%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Lambdoid ossicles (left)", "trait": "Lambdoid ossicles", "trait_key": "lambdoid ossicles (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.8555473443649759, "effect": "0.95 (0.55–1.63)", "group1": "31/196 (15.8%)", "group2": "32/194 (16.5%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Mastoid foramen (right)", "trait": "Mastoid foramen", "trait_key": "mastoid foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.8587998024623361, "effect": "1.05 (0.63–1.73)", "group1": "159/196 (81.1%)", "group2": "156/194 (80.4%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Mastoid foramen (left)", "trait": "Mastoid foramen", "trait_key": "mastoid foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 0.9334976697533663, "effect": "0.98 (0.58–1.64)", "group1": "160/196 (81.6%)", "group2": "159/194 (82.0%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Bregma ossicles", "trait": "Bregma ossicles", "trait_key": "bregma ossicles", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "0.99 (0.14–7.10)", "group1": "2/196 (1.0%)", "group2": "2/194 (1.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Lambda ossicle (right)", "trait": "Lambda ossicle", "trait_key": "lambda ossicle (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "0.99 (0.06–15.94)", "group1": "1/196 (0.5%)", "group2": "1/194 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Postglenoid foramen (left)", "trait": "Postglenoid foramen", "trait_key": "postglenoid foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "0.99 (0.02–50.14)", "group1": "0/196 (0.0%)", "group2": "0/194 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Inferior squamosal foramen (right)", "trait": "Inferior squamosal foramen", "trait_key": "inferior squamosal foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "2.98 (0.12–73.72)", "group1": "1/196 (0.5%)", "group2": "0/194 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Foramen ovale (left)", "trait": "Foramen ovale", "trait_key": "foramen ovale (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "0.75 (0.17–3.41)", "group1": "192/196 (98.0%)", "group2": "191/194 (98.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Superior squamosal foramen (left)", "trait": "Superior squamosal foramen", "trait_key": "superior squamosal foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "2.98 (0.12–73.72)", "group1": "1/196 (0.5%)", "group2": "0/194 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Superior squamosal foramen (right)", "trait": "Superior squamosal foramen", "trait_key": "superior squamosal foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "2.98 (0.12–73.72)", "group1": "1/196 (0.5%)", "group2": "0/194 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Os parietale partitum (left)", "trait": "Os parietale partitum", "trait_key": "os parietale partitum (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "2.98 (0.12–73.72)", "group1": "1/196 (0.5%)", "group2": "0/194 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Os parietale partitum (right)", "trait": "Os parietale partitum", "trait_key": "os parietale partitum (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "0.99 (0.02–50.14)", "group1": "0/196 (0.0%)", "group2": "0/194 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Sutura mendosa (left)", "trait": "Sutura mendosa", "trait_key": "sutura mendosa (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "1.33 (0.29–6.01)", "group1": "4/196 (2.0%)", "group2": "3/194 (1.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Parietal notch ossicle (right)", "trait": "Parietal notch ossicle", "trait_key": "parietal notch ossicle (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "1.99 (0.18–22.13)", "group1": "2/196 (1.0%)", "group2": "1/194 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Squamosal ossicle (left)", "trait": "Squamosal ossicle", "trait_key": "squamosal ossicle (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "2.98 (0.12–73.72)", "group1": "1/196 (0.5%)", "group2": "0/194 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Squamosal ossicle (right)", "trait": "Squamosal ossicle", "trait_key": "squamosal ossicle (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S2", "p": 1.0, "effect": "0.99 (0.02–50.14)", "group1": "0/196 (0.0%)", "group2": "0/194 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Spina suprameatum (left)", "trait": "Spina suprameatum", "trait_key": "spina suprameatum (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": true, "q": 4.449216809039201e-05, "source_sheet": "Supplementary Table S3", "p": 1.202491029470054e-06, "effect": "4.01 (2.23–7.22)", "group1": "54/195 (27.7%)", "group2": "17/195 (8.7%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Spina suprameatum (right)", "trait": "Spina suprameatum", "trait_key": "spina suprameatum (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": true, "q": 4.449216809039201e-05, "source_sheet": "Supplementary Table S3", "p": 1.202491029470054e-06, "effect": "4.01 (2.23–7.22)", "group1": "54/195 (27.7%)", "group2": "17/195 (8.7%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Foramen spinosum (left)", "trait": "Foramen spinosum", "trait_key": "foramen spinosum (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": true, "q": 6.354631458352726e-05, "source_sheet": "Supplementary Table S3", "p": 2.576201942575429e-06, "effect": "2.74 (1.79–4.19)", "group1": "144/195 (73.8%)", "group2": "99/195 (50.8%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Foramen spinosum (right)", "trait": "Foramen spinosum", "trait_key": "foramen spinosum (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": true, "q": 0.0001010128168963631, "source_sheet": "Supplementary Table S3", "p": 5.460152264668278e-06, "effect": "2.68 (1.74–4.12)", "group1": "147/195 (75.4%)", "group2": "104/195 (53.3%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Mastoid foramen (left)", "trait": "Mastoid foramen", "trait_key": "mastoid foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": true, "q": 0.0007021154071159728, "source_sheet": "Supplementary Table S3", "p": 4.74402302105387e-05, "effect": "3.10 (1.77–5.44)", "group1": "175/195 (89.7%)", "group2": "144/195 (73.8%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Mastoid foramen (right)", "trait": "Mastoid foramen", "trait_key": "mastoid foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": true, "q": 0.01625255877102826, "source_sheet": "Supplementary Table S3", "p": 0.001317775035488777, "effect": "2.34 (1.38–3.98)", "group1": "170/195 (87.2%)", "group2": "145/195 (74.4%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Depression suprameatica (left)", "trait": "Depression suprameatica", "trait_key": "depression suprameatica (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": true, "q": 0.01833518128571368, "source_sheet": "Supplementary Table S3", "p": 0.001734409040540484, "effect": "2.33 (1.36–3.98)", "group1": "48/195 (24.6%)", "group2": "24/195 (12.3%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Depression suprameatica (right)", "trait": "Depression suprameatica", "trait_key": "depression suprameatica (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": true, "q": 0.02352767997774588, "source_sheet": "Supplementary Table S3", "p": 0.002543532970567122, "effect": "2.26 (1.32–3.88)", "group1": "47/195 (24.1%)", "group2": "24/195 (12.3%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Nasal foramina (left)", "trait": "Nasal foramina", "trait_key": "nasal foramina (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": true, "q": 0.04130856298515412, "source_sheet": "Supplementary Table S3", "p": 0.005024014417113339, "effect": "1.89 (1.21–2.96)", "group1": "68/195 (34.9%)", "group2": "43/195 (22.1%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Nasal foramina (right)", "trait": "Nasal foramina", "trait_key": "nasal foramina (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": true, "q": 0.0436479747322312, "source_sheet": "Supplementary Table S3", "p": 0.005898374963815027, "effect": "1.80 (1.18–2.74)", "group1": "82/195 (42.1%)", "group2": "56/195 (28.7%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Pharyngeal tubercle", "trait": "Pharyngeal tubercle", "trait_key": "pharyngeal tubercle", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.1097495400487815, "source_sheet": "Supplementary Table S3", "p": 0.01778618411040308, "effect": "1.63 (1.09–2.46)", "group1": "127/195 (65.1%)", "group2": "104/195 (53.3%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Pterygospinous bridging (left)", "trait": "Pterygospinous bridging", "trait_key": "pterygospinous bridging (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.1097495400487815, "source_sheet": "Supplementary Table S3", "p": 0.01779722271061322, "effect": "4.20 (1.17–15.11)", "group1": "12/195 (6.2%)", "group2": "3/195 (1.5%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Pterygospinous bridging (right)", "trait": "Pterygospinous bridging", "trait_key": "pterygospinous bridging (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.2101216463352945, "source_sheet": "Supplementary Table S3", "p": 0.03691326219403821, "effect": "8.30 (1.03–67.00)", "group1": "8/195 (4.1%)", "group2": "1/195 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Condylar canal (right)", "trait": "Condylar canal", "trait_key": "condylar canal (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.2117704672478554, "source_sheet": "Supplementary Table S3", "p": 0.04006468299283751, "effect": "0.64 (0.42–0.98)", "group1": "122/195 (62.6%)", "group2": "141/195 (72.3%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supraorbital notch (right)", "trait": "Supraorbital notch", "trait_key": "supraorbital notch (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.3043940199243709, "source_sheet": "Supplementary Table S3", "p": 0.06170149052521031, "effect": "0.60 (0.35–1.03)", "group1": "27/195 (13.8%)", "group2": "41/195 (21.0%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Foramen of Vesalius (right)", "trait": "Foramen of Vesalius", "trait_key": "foramen of vesalius (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.3065175219575964, "source_sheet": "Supplementary Table S3", "p": 0.06627405880164247, "effect": "2.44 (0.92–6.48)", "group1": "14/195 (7.2%)", "group2": "6/195 (3.1%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Median basilar canal", "trait": "Median basilar canal", "trait_key": "median basilar canal", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.3366424698148093, "source_sheet": "Supplementary Table S3", "p": 0.07733678360610485, "effect": "1.62 (0.95–2.79)", "group1": "39/195 (20.0%)", "group2": "26/195 (13.3%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supraorbital notch (left)", "trait": "Supraorbital notch", "trait_key": "supraorbital notch (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.3417679254705696, "source_sheet": "Supplementary Table S3", "p": 0.08313273862797638, "effect": "0.60 (0.34–1.07)", "group1": "22/195 (11.3%)", "group2": "34/195 (17.4%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Bregma ossicles", "trait": "Bregma ossicles", "trait_key": "bregma ossicles", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.4553755405432335, "source_sheet": "Supplementary Table S3", "p": 0.1230744704170901, "effect": "9.19 (0.49–171.83)", "group1": "4/195 (2.1%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Pterygoalar bridging (left)", "trait": "Pterygoalar bridging", "trait_key": "pterygoalar bridging (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.4553755405432335, "source_sheet": "Supplementary Table S3", "p": 0.1230744704170901, "effect": "9.19 (0.49–171.83)", "group1": "4/195 (2.1%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Occipital foramen", "trait": "Occipital foramen", "trait_key": "occipital foramen", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.5132687192033123, "source_sheet": "Supplementary Table S3", "p": 0.1456573392333724, "effect": "0.62 (0.33–1.19)", "group1": "17/195 (8.7%)", "group2": "26/195 (13.3%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Frontal groove (right)", "trait": "Frontal groove", "trait_key": "frontal groove (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.5576171467067479, "source_sheet": "Supplementary Table S3", "p": 0.1657780706425467, "effect": "0.70 (0.43–1.16)", "group1": "34/195 (17.4%)", "group2": "45/195 (23.1%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supratrochlear notch (left)", "trait": "Supratrochlear notch", "trait_key": "supratrochlear notch (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.6236066077752219, "source_sheet": "Supplementary Table S3", "p": 0.193823675389596, "effect": "1.33 (0.87–2.03)", "group1": "138/195 (70.8%)", "group2": "126/195 (64.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Asterion ossicle (right)", "trait": "Asterion ossicle", "trait_key": "asterion ossicle (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.6882775313624859, "source_sheet": "Supplementary Table S3", "p": 0.2232251453067522, "effect": "1.65 (0.73–3.74)", "group1": "16/195 (8.2%)", "group2": "10/195 (5.1%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Coronal ossicles (left)", "trait": "Coronal ossicles", "trait_key": "coronal ossicles (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.6967325387664118, "source_sheet": "Supplementary Table S3", "p": 0.2480719794344473, "effect": "7.11 (0.36–138.56)", "group1": "3/195 (1.5%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Condylar canal (left)", "trait": "Condylar canal", "trait_key": "condylar canal (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.6967325387664118, "source_sheet": "Supplementary Table S3", "p": 0.2516437050129366, "effect": "0.79 (0.52–1.19)", "group1": "115/195 (59.0%)", "group2": "126/195 (64.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Asterion ossicle (left)", "trait": "Asterion ossicle", "trait_key": "asterion ossicle (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.6967325387664118, "source_sheet": "Supplementary Table S3", "p": 0.2542132236039611, "effect": "1.55 (0.73–3.31)", "group1": "18/195 (9.2%)", "group2": "12/195 (6.2%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Median Inca bone", "trait": "Median Inca bone", "trait_key": "median inca bone", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.7429401557099586, "source_sheet": "Supplementary Table S3", "p": 0.2839686960310251, "effect": "0.33 (0.07–1.64)", "group1": "2/195 (1.0%)", "group2": "6/195 (3.1%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Frontal groove (left)", "trait": "Frontal groove", "trait_key": "frontal groove (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.7429401557099586, "source_sheet": "Supplementary Table S3", "p": 0.2911522231836324, "effect": "1.32 (0.79–2.22)", "group1": "39/195 (20.0%)", "group2": "31/195 (15.9%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supraorbital foramen (right)", "trait": "Supraorbital foramen", "trait_key": "supraorbital foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.8393596627442254, "source_sheet": "Supplementary Table S3", "p": 0.3435693001782202, "effect": "1.25 (0.79–1.99)", "group1": "51/195 (26.2%)", "group2": "43/195 (22.1%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supratrochlear foramen (left)", "trait": "Supratrochlear foramen", "trait_key": "supratrochlear foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.8393596627442254, "source_sheet": "Supplementary Table S3", "p": 0.3584708460664584, "effect": "0.65 (0.26–1.63)", "group1": "8/195 (4.1%)", "group2": "12/195 (6.2%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Lambda ossicle (left)", "trait": "Lambda ossicle", "trait_key": "lambda ossicle (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.8393596627442254, "source_sheet": "Supplementary Table S3", "p": 0.3629663406461515, "effect": "1.40 (0.68–2.87)", "group1": "19/195 (9.7%)", "group2": "14/195 (7.2%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supratrochlear foramen (right)", "trait": "Supratrochlear foramen", "trait_key": "supratrochlear foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.8911386805553013, "source_sheet": "Supplementary Table S3", "p": 0.397399681869256, "effect": "1.63 (0.52–5.06)", "group1": "8/195 (4.1%)", "group2": "5/195 (2.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Lambdoid ossicles (right)", "trait": "Lambdoid ossicles", "trait_key": "lambdoid ossicles (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.9212388212827164, "source_sheet": "Supplementary Table S3", "p": 0.4232718908596265, "effect": "0.81 (0.48–1.36)", "group1": "31/195 (15.9%)", "group2": "37/195 (19.0%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Foramen of Vesalius (left)", "trait": "Foramen of Vesalius", "trait_key": "foramen of vesalius (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.965963578362486, "source_sheet": "Supplementary Table S3", "p": 0.4568746654417164, "effect": "1.45 (0.54–3.90)", "group1": "10/195 (5.1%)", "group2": "7/195 (3.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Lambda ossicle (right)", "trait": "Lambda ossicle", "trait_key": "lambda ossicle (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.9711811662833175, "source_sheet": "Supplementary Table S3", "p": 0.4987146529562982, "effect": "5.05 (0.24–105.92)", "group1": "2/195 (1.0%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Foramen of Huschke (right)", "trait": "Foramen of Huschke", "trait_key": "foramen of huschke (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.9711811662833175, "source_sheet": "Supplementary Table S3", "p": 0.4987146529562982, "effect": "0.20 (0.01–4.15)", "group1": "0/195 (0.0%)", "group2": "2/195 (1.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Inferior squamosal foramen (left)", "trait": "Inferior squamosal foramen", "trait_key": "inferior squamosal foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.9711811662833175, "source_sheet": "Supplementary Table S3", "p": 0.4987146529562982, "effect": "5.05 (0.24–105.92)", "group1": "2/195 (1.0%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Inca bone (left)", "trait": "Inca bone", "trait_key": "inca bone (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.557577882917004, "effect": "0.71 (0.22–2.27)", "group1": "5/195 (2.6%)", "group2": "7/195 (3.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Internal jugular canal bridging (right)", "trait": "Internal jugular canal bridging", "trait_key": "internal jugular canal bridging (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.6125971528470967, "effect": "1.14 (0.69–1.87)", "group1": "41/195 (21.0%)", "group2": "37/195 (19.0%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Metopic suture", "trait": "Metopic suture", "trait_key": "metopic suture", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.646132639798848, "effect": "0.81 (0.33–2.00)", "group1": "9/195 (4.6%)", "group2": "11/195 (5.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Lambdoid ossicles (left)", "trait": "Lambdoid ossicles", "trait_key": "lambdoid ossicles (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.6797742404842737, "effect": "1.12 (0.65–1.92)", "group1": "33/195 (16.9%)", "group2": "30/195 (15.4%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Foramen ovale (right)", "trait": "Foramen ovale", "trait_key": "foramen ovale (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.6850712110471782, "effect": "0.49 (0.09–2.73)", "group1": "191/195 (97.9%)", "group2": "193/195 (99.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Sutura mendosa (right)", "trait": "Sutura mendosa", "trait_key": "sutura mendosa (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.7237178248351221, "effect": "1.68 (0.40–7.15)", "group1": "5/195 (2.6%)", "group2": "3/195 (1.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Supratrochlear notch (right)", "trait": "Supratrochlear notch", "trait_key": "supratrochlear notch (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.7494891847934773, "effect": "1.07 (0.71–1.62)", "group1": "129/195 (66.2%)", "group2": "126/195 (64.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Pharyngeal foveola", "trait": "Pharyngeal foveola", "trait_key": "pharyngeal foveola", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.7511050838048813, "effect": "1.07 (0.71–1.62)", "group1": "71/195 (36.4%)", "group2": "68/195 (34.9%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Parietal foramina (right)", "trait": "Parietal foramina", "trait_key": "parietal foramina (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.7597766802213404, "effect": "1.06 (0.71–1.59)", "group1": "110/195 (56.4%)", "group2": "107/195 (54.9%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "External jugular canal bridging (right)", "trait": "External jugular canal bridging", "trait_key": "external jugular canal bridging (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.7778733745550327, "effect": "0.85 (0.28–2.58)", "group1": "6/195 (3.1%)", "group2": "7/195 (3.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Internal jugular canal bridging (left)", "trait": "Internal jugular canal bridging", "trait_key": "internal jugular canal bridging (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.8001253795101058, "effect": "1.07 (0.65–1.75)", "group1": "40/195 (20.5%)", "group2": "38/195 (19.5%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "External jugular canal bridging (left)", "trait": "External jugular canal bridging", "trait_key": "external jugular canal bridging (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.8041336353301359, "effect": "0.88 (0.33–2.34)", "group1": "8/195 (4.1%)", "group2": "9/195 (4.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Zygomaticofacial foramen (right)", "trait": "Zygomaticofacial foramen", "trait_key": "zygomaticofacial foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.8085632415912812, "effect": "0.94 (0.59–1.52)", "group1": "150/195 (76.9%)", "group2": "152/195 (77.9%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Sagittal ossicles", "trait": "Sagittal ossicles", "trait_key": "sagittal ossicles", "side": "Bilateral/NA", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.8298071103619513, "effect": "1.10 (0.47–2.55)", "group1": "12/195 (6.2%)", "group2": "11/195 (5.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Squamomastoid suture (right)", "trait": "Squamomastoid suture", "trait_key": "squamomastoid suture (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.8362161308066723, "effect": "0.92 (0.41–2.07)", "group1": "12/195 (6.2%)", "group2": "13/195 (6.7%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Zygomaticofacial foramen (left)", "trait": "Zygomaticofacial foramen", "trait_key": "zygomaticofacial foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.9067475294340499, "effect": "0.97 (0.61–1.54)", "group1": "146/195 (74.9%)", "group2": "147/195 (75.4%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Parietal foramina (left)", "trait": "Parietal foramina", "trait_key": "parietal foramina (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 0.9182282596459661, "effect": "1.02 (0.68–1.53)", "group1": "114/195 (58.5%)", "group2": "113/195 (57.9%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Supraorbital foramen (left)", "trait": "Supraorbital foramen", "trait_key": "supraorbital foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "1.00 (0.63–1.59)", "group1": "47/195 (24.1%)", "group2": "47/195 (24.1%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Coronal ossicles (right)", "trait": "Coronal ossicles", "trait_key": "coronal ossicles (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "3.02 (0.12–74.48)", "group1": "1/195 (0.5%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Inca bone (right)", "trait": "Inca bone", "trait_key": "inca bone (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "0.33 (0.01–8.19)", "group1": "0/195 (0.0%)", "group2": "1/195 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Foramen of Huschke (left)", "trait": "Foramen of Huschke", "trait_key": "foramen of huschke (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "3.02 (0.12–74.48)", "group1": "1/195 (0.5%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Postglenoid foramen (left)", "trait": "Postglenoid foramen", "trait_key": "postglenoid foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "1.00 (0.02–50.65)", "group1": "0/195 (0.0%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Postglenoid foramen (right)", "trait": "Postglenoid foramen", "trait_key": "postglenoid foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "3.02 (0.12–74.48)", "group1": "1/195 (0.5%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Inferior squamosal foramen (right)", "trait": "Inferior squamosal foramen", "trait_key": "inferior squamosal foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "3.02 (0.12–74.48)", "group1": "1/195 (0.5%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Foramen ovale (left)", "trait": "Foramen ovale", "trait_key": "foramen ovale (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "0.75 (0.16–3.38)", "group1": "191/195 (97.9%)", "group2": "192/195 (98.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Pterygoalar bridging (right)", "trait": "Pterygoalar bridging", "trait_key": "pterygoalar bridging (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "1.00 (0.06–16.10)", "group1": "1/195 (0.5%)", "group2": "1/195 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Superior squamosal foramen (left)", "trait": "Superior squamosal foramen", "trait_key": "superior squamosal foramen (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "3.02 (0.12–74.48)", "group1": "1/195 (0.5%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Superior squamosal foramen (right)", "trait": "Superior squamosal foramen", "trait_key": "superior squamosal foramen (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "0.33 (0.01–8.19)", "group1": "0/195 (0.0%)", "group2": "1/195 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Os parietale partitum (left)", "trait": "Os parietale partitum", "trait_key": "os parietale partitum (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "0.33 (0.01–8.19)", "group1": "0/195 (0.0%)", "group2": "1/195 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Os parietale partitum (right)", "trait": "Os parietale partitum", "trait_key": "os parietale partitum (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "1.00 (0.02–50.65)", "group1": "0/195 (0.0%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Sutura mendosa (left)", "trait": "Sutura mendosa", "trait_key": "sutura mendosa (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "0.75 (0.16–3.38)", "group1": "3/195 (1.5%)", "group2": "4/195 (2.1%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Squamomastoid suture (left)", "trait": "Squamomastoid suture", "trait_key": "squamomastoid suture (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "1.00 (0.42–2.36)", "group1": "11/195 (5.6%)", "group2": "11/195 (5.6%)", "test": "Chi-square", "scale": "Present/absent"}, {"trait_raw": "Parietal notch ossicle (left)", "trait": "Parietal notch ossicle", "trait_key": "parietal notch ossicle (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "1.51 (0.25–9.12)", "group1": "3/195 (1.5%)", "group2": "2/195 (1.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Parietal notch ossicle (right)", "trait": "Parietal notch ossicle", "trait_key": "parietal notch ossicle (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "2.01 (0.18–22.36)", "group1": "2/195 (1.0%)", "group2": "1/195 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Squamosal ossicle (left)", "trait": "Squamosal ossicle", "trait_key": "squamosal ossicle (left)", "side": "Left", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "0.33 (0.01–8.19)", "group1": "0/195 (0.0%)", "group2": "1/195 (0.5%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "SQUAMOS OTOČIĆ (right)", "trait": "SQUAMOS OTOČIĆ", "trait_key": "squamos otočić (right)", "side": "Right", "trait_type": "Epigenetic", "comparison": "Male vs Female", "fdr_significant": false, "q": 1.0, "source_sheet": "Supplementary Table S3", "p": 1.0, "effect": "1.00 (0.02–50.65)", "group1": "0/195 (0.0%)", "group2": "0/195 (0.0%)", "test": "Fisher", "scale": "Present/absent"}, {"trait_raw": "Nasal overgrowth", "trait": "Nasal overgrowth", "trait_key": "nasal overgrowth", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.2806248777196433, "source_sheet": "Supplementary Table S4", "p": 0.22449990217571464, "effect": "Cramér’s V = 0.066", "group1": "1:38/196 (19.4%); 2:158/196 (80.6%)", "group2": "1:28/194 (14.4%); 2:166/194 (85.6%)", "test": "Fisher exact", "scale": "Present/absent"}, {"trait_raw": "Interorbital breadth", "trait": "Interorbital breadth", "trait_key": "interorbital breadth", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.7738478004323146, "source_sheet": "Supplementary Table S4", "p": 0.7738478004323146, "effect": "Cramér’s V = 0.036", "group1": "1:13/196 (6.6%); 2:159/196 (81.1%); 3:24/196 (12.2%)", "group2": "1:16/194 (8.2%); 2:157/194 (80.9%); 3:21/194 (10.8%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Orbital shape", "trait": "Orbital shape", "trait_key": "orbital shape", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.042928694444083315, "source_sheet": "Supplementary Table S4", "p": 0.028619129629388874, "effect": "Cramér’s V = 0.167", "group1": "1:15/196 (7.7%); 2:109/196 (55.6%); 3:8/196 (4.1%); 4:49/196 (25.0%); 5:15/196 (7.7%)", "group2": "1:20/194 (10.3%); 2:128/194 (66.0%); 3:8/194 (4.1%); 4:24/194 (12.4%); 5:14/194 (7.2%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Zygomaxillary suture L", "trait": "Zygomaxillary suture L", "trait_key": "zygomaxillary suture l", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.03868779932322195, "source_sheet": "Supplementary Table S4", "p": 0.015414922925385374, "effect": "Cramér’s V = 0.136", "group1": "1:21/196 (10.7%); 2:174/196 (88.8%); 3:1/196 (0.5%)", "group2": "1:8/194 (4.1%); 2:186/194 (95.9%); 3:0/194 (0.0%)", "test": "Fixed-margin Monte Carlo (200,000)", "scale": "Ordinal categories"}, {"trait_raw": "Zygomaxillary suture R", "trait": "Zygomaxillary suture R", "trait_key": "zygomaxillary suture r", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.03868779932322195, "source_sheet": "Supplementary Table S4", "p": 0.015799921000394998, "effect": "Cramér’s V = 0.136", "group1": "1:21/196 (10.7%); 2:174/196 (88.8%); 3:1/196 (0.5%)", "group2": "1:8/194 (4.1%); 2:186/194 (95.9%); 3:0/194 (0.0%)", "test": "Fixed-margin Monte Carlo (200,000)", "scale": "Ordinal categories"}, {"trait_raw": "Malar tubercle L", "trait": "Malar tubercle L", "trait_key": "malar tubercle l", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.03868779932322195, "source_sheet": "Supplementary Table S4", "p": 0.011068558439852562, "effect": "Cramér’s V = 0.169", "group1": "1:47/196 (24.0%); 2:82/196 (41.8%); 3:58/196 (29.6%); 4:9/196 (4.6%)", "group2": "1:75/194 (38.7%); 2:59/194 (30.4%); 3:49/194 (25.3%); 4:11/194 (5.7%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Malar tubercle R", "trait": "Malar tubercle R", "trait_key": "malar tubercle r", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.03868779932322195, "source_sheet": "Supplementary Table S4", "p": 0.011815964734112193, "effect": "Cramér’s V = 0.168", "group1": "1:47/196 (24.0%); 2:82/196 (41.8%); 3:59/196 (30.1%); 4:8/196 (4.1%)", "group2": "1:74/194 (38.1%); 2:59/194 (30.4%); 3:50/194 (25.8%); 4:11/194 (5.7%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Nasal aperture width", "trait": "Nasal aperture width", "trait_key": "nasal aperture width", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.03930900689826069, "source_sheet": "Supplementary Table S4", "p": 0.02096480367907237, "effect": "Cramér’s V = 0.141", "group1": "1:13/196 (6.6%); 2:151/196 (77.0%); 3:32/196 (16.3%)", "group2": "1:23/194 (11.9%); 2:125/194 (64.4%); 3:46/194 (23.7%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Anterior inferior nasal spine", "trait": "Anterior inferior nasal spine", "trait_key": "anterior inferior nasal spine", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.03868779932322195, "source_sheet": "Supplementary Table S4", "p": 0.008319532384271367, "effect": "Cramér’s V = 0.159", "group1": "1:26/188 (13.8%); 2:88/188 (46.8%); 3:74/188 (39.4%)", "group2": "1:38/193 (19.7%); 2:107/193 (55.4%); 3:48/193 (24.9%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Postbregmatic depression", "trait": "Postbregmatic depression", "trait_key": "postbregmatic depression", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.7738478004323146, "source_sheet": "Supplementary Table S4", "p": 0.7324419272283298, "effect": "Cramér’s V = 0.020", "group1": "1:51/196 (26.0%); 2:145/196 (74.0%)", "group2": "1:54/194 (27.8%); 2:140/194 (72.2%)", "test": "Fisher exact", "scale": "Ordinal categories"}, {"trait_raw": "Inion hook", "trait": "Inion hook", "trait_key": "inion hook", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.04291539786610962, "source_sheet": "Supplementary Table S4", "p": 0.025749238719665772, "effect": "Cramér’s V = 0.118", "group1": "1:110/196 (56.1%); 2:86/196 (43.9%)", "group2": "1:86/194 (44.3%); 2:108/194 (55.7%)", "test": "Fisher exact", "scale": "Present/absent"}, {"trait_raw": "Occipital protuberance", "trait": "Occipital protuberance", "trait_key": "occipital protuberance", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.2902145040587272, "source_sheet": "Supplementary Table S4", "p": 0.2515192368508969, "effect": "Cramér’s V = 0.117", "group1": "1:12/196 (6.1%); 2:50/196 (25.5%); 3:73/196 (37.2%); 4:47/196 (24.0%); 5:14/196 (7.1%)", "group2": "1:7/194 (3.6%); 2:54/194 (27.8%); 3:84/194 (43.3%); 4:32/194 (16.5%); 5:17/194 (8.8%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Mastoid process", "trait": "Mastoid process", "trait_key": "mastoid process", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": false, "q": 0.13621796656849677, "source_sheet": "Supplementary Table S4", "p": 0.0998931754835643, "effect": "Cramér’s V = 0.141", "group1": "1:8/196 (4.1%); 2:39/196 (19.9%); 3:70/196 (35.7%); 4:54/196 (27.6%); 5:25/196 (12.8%)", "group2": "1:11/194 (5.7%); 2:43/194 (22.2%); 3:87/194 (44.8%); 4:38/194 (19.6%); 5:15/194 (7.7%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Glabella", "trait": "Glabella", "trait_key": "glabella", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.03868779932322195, "source_sheet": "Supplementary Table S4", "p": 0.01805430635083691, "effect": "Cramér’s V = 0.175", "group1": "1:17/196 (8.7%); 2:61/196 (31.1%); 3:64/196 (32.7%); 4:29/196 (14.8%); 5:25/196 (12.8%)", "group2": "1:18/194 (9.3%); 2:81/194 (41.8%); 3:67/194 (34.5%); 4:18/194 (9.3%); 5:10/194 (5.2%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Suborbital margin", "trait": "Suborbital margin", "trait_key": "suborbital margin", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Split vs Zagreb", "fdr_significant": true, "q": 0.03868779932322195, "source_sheet": "Supplementary Table S4", "p": 0.006756758868149681, "effect": "Cramér’s V = 0.191", "group1": "1:20/196 (10.2%); 2:53/196 (27.0%); 3:79/196 (40.3%); 4:35/196 (17.9%); 5:9/196 (4.6%)", "group2": "1:40/194 (20.6%); 2:62/194 (32.0%); 3:65/194 (33.5%); 4:18/194 (9.3%); 5:9/194 (4.6%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Nasal overgrowth", "trait": "Nasal overgrowth", "trait_key": "nasal overgrowth", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.535435177526311, "source_sheet": "Supplementary Table S5", "p": 0.4997394990245569, "effect": "Cramér’s V = 0.041", "group1": "1:36/195 (18.5%); 2:159/195 (81.5%)", "group2": "1:30/195 (15.4%); 2:165/195 (84.6%)", "test": "Fisher exact", "scale": "Present/absent"}, {"trait_raw": "Interorbital breadth", "trait": "Interorbital breadth", "trait_key": "interorbital breadth", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.06935539864103607, "source_sheet": "Supplementary Table S5", "p": 0.03236585269915017, "effect": "Cramér’s V = 0.133", "group1": "1:20/195 (10.3%); 2:158/195 (81.0%); 3:17/195 (8.7%)", "group2": "1:9/195 (4.6%); 2:158/195 (81.0%); 3:28/195 (14.4%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Orbital shape", "trait": "Orbital shape", "trait_key": "orbital shape", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": true, "q": 0.011122100030989287, "source_sheet": "Supplementary Table S5", "p": 0.0037073666769964287, "effect": "Cramér’s V = 0.200", "group1": "1:12/195 (6.2%); 2:123/195 (63.1%); 3:4/195 (2.1%); 4:46/195 (23.6%); 5:10/195 (5.1%)", "group2": "1:23/195 (11.8%); 2:114/195 (58.5%); 3:12/195 (6.2%); 4:27/195 (13.8%); 5:19/195 (9.7%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Zygomaxillary suture L", "trait": "Zygomaxillary suture L", "trait_key": "zygomaxillary suture l", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.0851662408354625, "source_sheet": "Supplementary Table S5", "p": 0.05080474597627012, "effect": "Cramér’s V = 0.118", "group1": "1:9/195 (4.6%); 2:185/195 (94.9%); 3:1/195 (0.5%)", "group2": "1:20/195 (10.3%); 2:175/195 (89.7%); 3:0/195 (0.0%)", "test": "Fixed-margin Monte Carlo (200,000)", "scale": "Ordinal categories"}, {"trait_raw": "Zygomaxillary suture R", "trait": "Zygomaxillary suture R", "trait_key": "zygomaxillary suture r", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.0851662408354625, "source_sheet": "Supplementary Table S5", "p": 0.051099744501277494, "effect": "Cramér’s V = 0.118", "group1": "1:9/195 (4.6%); 2:185/195 (94.9%); 3:1/195 (0.5%)", "group2": "1:20/195 (10.3%); 2:175/195 (89.7%); 3:0/195 (0.0%)", "test": "Fixed-margin Monte Carlo (200,000)", "scale": "Ordinal categories"}, {"trait_raw": "Malar tubercle L", "trait": "Malar tubercle L", "trait_key": "malar tubercle l", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.3006977433660619, "source_sheet": "Supplementary Table S5", "p": 0.2606047109172537, "effect": "Cramér’s V = 0.101", "group1": "1:60/195 (30.8%); 2:63/195 (32.3%); 3:60/195 (30.8%); 4:12/195 (6.2%)", "group2": "1:62/195 (31.8%); 2:78/195 (40.0%); 3:47/195 (24.1%); 4:8/195 (4.1%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Malar tubercle R", "trait": "Malar tubercle R", "trait_key": "malar tubercle r", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.22386283164348778, "source_sheet": "Supplementary Table S5", "p": 0.1641660765385577, "effect": "Cramér’s V = 0.114", "group1": "1:61/195 (31.3%); 2:61/195 (31.3%); 3:62/195 (31.8%); 4:11/195 (5.6%)", "group2": "1:60/195 (30.8%); 2:80/195 (41.0%); 3:47/195 (24.1%); 4:8/195 (4.1%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Nasal aperture width", "trait": "Nasal aperture width", "trait_key": "nasal aperture width", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": true, "q": 0.00011166352479590867, "source_sheet": "Supplementary Table S5", "p": 2.9776939945575645e-05, "effect": "Cramér’s V = 0.231", "group1": "1:29/195 (14.9%); 2:139/195 (71.3%); 3:27/195 (13.8%)", "group2": "1:7/195 (3.6%); 2:137/195 (70.3%); 3:51/195 (26.2%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Anterior inferior nasal spine", "trait": "Anterior inferior nasal spine", "trait_key": "anterior inferior nasal spine", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.57823093522797, "source_sheet": "Supplementary Table S5", "p": 0.57823093522797, "effect": "Cramér’s V = 0.054", "group1": "1:36/193 (18.7%); 2:95/193 (49.2%); 3:62/193 (32.1%)", "group2": "1:28/188 (14.9%); 2:100/188 (53.2%); 3:60/188 (31.9%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Postbregmatic depression", "trait": "Postbregmatic depression", "trait_key": "postbregmatic depression", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.3006977433660619, "source_sheet": "Supplementary Table S5", "p": 0.25355903098256727, "effect": "Cramér’s V = 0.064", "group1": "1:47/195 (24.1%); 2:148/195 (75.9%)", "group2": "1:58/195 (29.7%); 2:137/195 (70.3%)", "test": "Fisher exact", "scale": "Ordinal categories"}, {"trait_raw": "Inion hook", "trait": "Inion hook", "trait_key": "inion hook", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": true, "q": 2.2905302512409808e-18, "source_sheet": "Supplementary Table S5", "p": 3.0540403349879745e-19, "effect": "Cramér’s V = 0.451", "group1": "1:142/195 (72.8%); 2:53/195 (27.2%)", "group2": "1:54/195 (27.7%); 2:141/195 (72.3%)", "test": "Fisher exact", "scale": "Present/absent"}, {"trait_raw": "Occipital protuberance", "trait": "Occipital protuberance", "trait_key": "occipital protuberance", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": true, "q": 0.012034402534834123, "source_sheet": "Supplementary Table S5", "p": 0.004813761013933649, "effect": "Cramér’s V = 0.196", "group1": "1:5/195 (2.6%); 2:43/195 (22.1%); 3:78/195 (40.0%); 4:48/195 (24.6%); 5:21/195 (10.8%)", "group2": "1:14/195 (7.2%); 2:61/195 (31.3%); 3:79/195 (40.5%); 4:31/195 (15.9%); 5:10/195 (5.1%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Mastoid process", "trait": "Mastoid process", "trait_key": "mastoid process", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": true, "q": 7.530445708523787e-17, "source_sheet": "Supplementary Table S5", "p": 1.5060891417047575e-17, "effect": "Cramér’s V = 0.467", "group1": "1:2/195 (1.0%); 2:18/195 (9.2%); 3:72/195 (36.9%); 4:66/195 (33.8%); 5:37/195 (19.0%)", "group2": "1:17/195 (8.7%); 2:64/195 (32.8%); 3:85/195 (43.6%); 4:26/195 (13.3%); 5:3/195 (1.5%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Glabella", "trait": "Glabella", "trait_key": "glabella", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": true, "q": 4.220725447071445e-39, "source_sheet": "Supplementary Table S5", "p": 2.813816964714297e-40, "effect": "Cramér’s V = 0.700", "group1": "1:0/195 (0.0%); 2:24/195 (12.3%); 3:91/195 (46.7%); 4:46/195 (23.6%); 5:34/195 (17.4%)", "group2": "1:35/195 (17.9%); 2:118/195 (60.5%); 3:40/195 (20.5%); 4:1/195 (0.5%); 5:1/195 (0.5%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}, {"trait_raw": "Suborbital margin", "trait": "Suborbital margin", "trait_key": "suborbital margin", "side": "Bilateral/NA", "trait_type": "Morphological", "comparison": "Male vs Female", "fdr_significant": false, "q": 0.18601589762409626, "source_sheet": "Supplementary Table S5", "p": 0.12401059841606417, "effect": "Cramér’s V = 0.136", "group1": "1:32/195 (16.4%); 2:59/195 (30.3%); 3:61/195 (31.3%); 4:31/195 (15.9%); 5:12/195 (6.2%)", "group2": "1:28/195 (14.4%); 2:56/195 (28.7%); 3:83/195 (42.6%); 4:22/195 (11.3%); 5:6/195 (3.1%)", "test": "Pearson chi-square", "scale": "Ordinal categories"}];
+const SUMMARY = {"n_records": 178, "n_epigenetic": 148, "n_morphological": 30, "n_fdr": 22};
+let filtered = [];
+let selectedIndex = null;
+
+function formatQ(q) {
+  if (q === null || q === undefined || isNaN(q)) return "";
+  if (q < 0.000001) return Number(q).toFixed(12).replace(/0+$/, "");
+  return Number(q).toFixed(6).replace(/0+$/, '').replace(/\.$/, '');
+}
+
+function rowEffect(d) {
+  return d.effect || "";
+}
+
+function passesFilters(d) {
+  const type = document.getElementById("typeFilter").value;
+  const comp = document.getElementById("comparisonFilter").value;
+  const fdr = document.getElementById("fdrFilter").value;
+  const side = document.getElementById("sideFilter").value;
+  const search = document.getElementById("searchBox").value.trim().toLowerCase();
+
+  if (type !== "All" && d.trait_type !== type) return false;
+  if (comp !== "All" && d.comparison !== comp) return false;
+  if (side !== "All" && d.side !== side) return false;
+  if (fdr === "Significant" && !d.fdr_significant) return false;
+  if (fdr === "Not significant" && d.fdr_significant) return false;
+  if (search && !(d.trait_raw.toLowerCase().includes(search) || d.trait.toLowerCase().includes(search))) return false;
+  return true;
+}
+
+function renderTable() {
+  filtered = DATA.filter(passesFilters);
+  const tbody = document.querySelector("#traitTable tbody");
+  tbody.innerHTML = "";
+  document.getElementById("count").textContent = ` — ${filtered.length} records shown`;
+
+  filtered.forEach((d, i) => {
+    const tr = document.createElement("tr");
+    tr.onclick = () => showDetails(i);
+    tr.innerHTML = `
+      <td>${escapeHtml(d.trait_raw)}</td>
+      <td>${escapeHtml(d.trait_type)}</td>
+      <td>${escapeHtml(d.comparison)}</td>
+      <td>${escapeHtml(d.side)}</td>
+      <td>${escapeHtml(rowEffect(d))}</td>
+      <td>${formatQ(d.q)}</td>
+      <td class="${d.fdr_significant ? 'sig' : 'not-sig'}">${d.fdr_significant ? 'yes' : 'no'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  if (filtered.length && selectedIndex === null) showDetails(0);
+  if (!filtered.length) {
+    selectedIndex = null;
+    document.getElementById("detailTitle").textContent = "No matching traits";
+    document.getElementById("detailSub").textContent = "Adjust the filters to show results.";
+    document.getElementById("detailTable").innerHTML = "";
+    document.getElementById("distributionChart").innerHTML = "";
+  }
+}
+
+function showDetails(i) {
+  selectedIndex = i;
+  const d = filtered[i];
+  document.getElementById("detailTitle").textContent = d.trait_raw;
+  document.getElementById("detailSub").textContent = `${d.trait_type} • ${d.comparison} • ${d.side} • Source: ${d.source_sheet}`;
+
+  const rows = [
+    ["Trait", d.trait_raw],
+    ["Trait type", d.trait_type],
+    ["Comparison", d.comparison],
+    ["Side", d.side],
+    ["Scale", d.scale || "Present/absent"],
+    ["Group 1", d.group1],
+    ["Group 2", d.group2],
+    ["Test", d.test],
+    ["Effect size", d.effect],
+    ["p-value", formatQ(d.p)],
+    ["q-value", formatQ(d.q)],
+    ["FDR significant", d.fdr_significant ? "Yes" : "No"]
+  ].filter(x => x[1] !== "" && x[1] !== null && x[1] !== undefined);
+
+  const tbl = document.getElementById("detailTable");
+  tbl.innerHTML = rows.map(r => `<tr><td>${escapeHtml(r[0])}</td><td>${escapeHtml(String(r[1]))}</td></tr>`).join("");
+
+  renderDistribution(d);
+}
+
+function parseDistribution(s) {
+  if (!s) return null;
+  const plain = s.match(/^\s*(\d+)\/(\d+)\s*\(([^)]+)%\)\s*$/);
+  if (plain && Number(plain[2]) > 0) {
+    const present = 100 * Number(plain[1]) / Number(plain[2]);
+    return [{label: "Present", value: present}, {label: "Absent", value: 100-present}];
+  }
+  const ordinal = [...s.matchAll(/([^:;]+):\s*\d+\/\d+\s*\((\d+(?:\.\d+)?)%\)/g)];
+  if (ordinal.length) {
+    return ordinal.map(m => ({label: m[1].trim(), value: parseFloat(m[2])}));
+  }
+  const binary = [...s.matchAll(/([^,;]+?)\s+\d+\/\d+\s*\((\d+(?:\.\d+)?)%\)/g)];
+  if (binary.length) {
+    return binary.map(m => ({label: m[1].trim(), value: parseFloat(m[2])}));
+  }
+  return null;
+}
+
+function renderDistribution(d) {
+  const g1 = parseDistribution(d.group1);
+  const g2 = parseDistribution(d.group2);
+  const div = document.getElementById("distributionChart");
+  div.innerHTML = "";
+  if (!g1 || !g2) return;
+
+  const colors = ["#d9e6f2", "#b7cde2", "#8fb0cd", "#5f8fae", "#3e6886", "#2f4f5f"];
+  const labels = g1.map(x => x.label);
+  const g1name = d.comparison === "Split vs Zagreb" ? "Split" : "Male";
+  const g2name = d.comparison === "Split vs Zagreb" ? "Zagreb" : "Female";
+
+  function stack(items) {
+    return `<div class="stack">` + items.map((x, idx) =>
+      `<div class="seg" title="${escapeHtml(x.label)}: ${x.value}%" style="width:${x.value}%; background:${colors[idx % colors.length]}"></div>`
+    ).join("") + `</div>`;
+  }
+
+  div.innerHTML = `
+    <div class="bar-label">${g1name}</div>${stack(g1)}
+    <div class="bar-label">${g2name}</div>${stack(g2)}
+    <div class="legend">
+      ${labels.map((l, idx) => `<span><i class="swatch" style="background:${colors[idx % colors.length]}"></i>${escapeHtml(l)}</span>`).join("")}
+    </div>
+  `;
+}
+
+function resetFilters() {
+  document.getElementById("typeFilter").value = "All";
+  document.getElementById("comparisonFilter").value = "All";
+  document.getElementById("fdrFilter").value = "All";
+  document.getElementById("sideFilter").value = "All";
+  document.getElementById("searchBox").value = "";
+  selectedIndex = null;
+  renderTable();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+}
+
+function downloadFilteredCSV() {
+  const cols = ["trait_raw","trait_type","comparison","side","scale","group1","group2","effect","p","q","fdr_significant","source_sheet"];
+  const lines = [cols.join(",")];
+  filtered.forEach(d => {
+    lines.push(cols.map(c => `"${String(d[c] ?? "").replace(/"/g, '""')}"`).join(","));
+  });
+  const blob = new Blob([lines.join("\n")], {type: "text/csv;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "filtered_cranial_traits.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+["typeFilter","comparisonFilter","fdrFilter","sideFilter","searchBox"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => {
+    selectedIndex = null;
+    renderTable();
+  });
+});
+
+renderTable();
+</script>
+</body>
+</html>
